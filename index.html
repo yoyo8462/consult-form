@@ -82,6 +82,10 @@ input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px
 .amt-row .amt-p:empty { display: none; }
 .amt-row .amt-p.warn { color: #B4532A; }
 .case { margin: 0; font-size: 15px; color: var(--accent); font-weight: 700; }
+@media (max-width: 520px) {
+  .amt-row { grid-template-columns: 1fr; }
+  .amt-row > .inline { justify-self: end; }
+}
 .out { display: grid; gap: 12px; }
 .out textarea { min-height: 260px; font-size: 15px; background: var(--bg); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -167,6 +171,10 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       </div>
       <div class="sub">您有沒有<b>以自己為要保人</b>的保險？（壽險、年金險、投資型保單，含境外保單）</div>
       <div class="row" data-name="ins" data-type="radio" data-opts="有|沒有"></div>
+      <div class="more amt-list" id="m_insamt" hidden>
+        <div class="amt-row"><label class="amt-name" for="ins_sum">身故保險金合計，大約<small>所有保單加起來的保額</small></label><span class="inline"><input type="text" id="ins_sum" class="num" inputmode="decimal"> 萬元</span><small class="amt-p" id="ins_sum_p"></small></div>
+        <div class="amt-row"><label class="amt-name" for="ins_val">保單價值準備金合計，大約<small>投資型保單填帳戶價值；不清楚可以填解約金的概數或留白。保險公司每年寄的保單價值通知書、保險公司 App 查得到</small></label><span class="inline"><input type="text" id="ins_val" class="num" inputmode="decimal"> 萬元</span><small class="amt-p" id="ins_val_p"></small></div>
+      </div>
       <div class="sub">上面的資產，有放在國外的嗎？（海外帳戶、海外不動產、境外公司）</div>
       <div class="row" data-name="ovs_asset" data-type="radio" data-opts="沒有|有"></div>
     </div>
@@ -440,7 +448,9 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
     <section class="card" id="d_ins" hidden>
       <h2>保險</h2>
       <div class="q">
-        <div class="sub">身故保險金合計大約 <span class="inline"><input type="text" id="ins_sum" class="num" inputmode="decimal"> 萬元</span><span class="q-hint">（不清楚可留白）</span></div>
+        <div class="sub">這些保單的被保險人：</div>
+        <div class="opts" data-name="ins_insured" data-type="radio" data-opts="都是我本人|有些是配偶或子女|不清楚"></div>
+        <div class="sub">已繳保費合計大約 <span class="inline"><input type="text" id="ins_paid" class="num" inputmode="decimal"> 萬元</span><span class="q-hint">（選填，不清楚可留白）</span></div>
         <div class="sub">保單大概的情形（可複選）</div>
         <div class="opts" data-name="ins_flag" data-type="checkbox" data-opts="大多是很多年前買的|最近 3 年有新買，或一次繳清的|有投資型或年金險|有境外保單（香港、新加坡等）|有保單借款|不清楚"></div>
       </div>
@@ -626,6 +636,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
     m_succ: () => careHas('事業接班') || has('co_type', '自己經營（未上市櫃）'),
     m_cora: () => radio('co_re') === '有',
     m_off: () => has('co_type', '境外公司') || has('ovs_hold', '境外公司'),
+    m_insamt: () => radio('ins') === '有',
     d_ins: () => own('own_ins'),
     d_debt: () => own('own_debt'),
     d_care: () => careHas('退休與照顧') || (num('age') || 0) >= 70,
@@ -636,7 +647,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
   function updateUI() {
     for (const id in OWN_AUTO) if (!manual[id]) $(id).checked = OWN_AUTO[id]();
     for (const id in COND) { const on = COND[id](); if ($(id).hidden === on) $(id).hidden = !on; }
-    AMTS.forEach(([id]) => {
+    AMTS.concat([['ins_sum'], ['ins_val']]).forEach(([id]) => {
       const n = num(id), p = $(id + '_p');
       if (!val(id) || isNone(id)) p.textContent = '';
       else if (n === null) p.textContent = '看不懂的數字會照原文轉給理專';
@@ -667,6 +678,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
     if (has('done', '信託')) H.push('已有信託');
     if (vis('d_re') && ['農地', '公共設施保留地', '供公眾通行的道路用地'].some(x => has('re_special', x))) H.push('有特殊土地');
     if (vis('d_ins') && has('ins_flag', '有境外保單（香港、新加坡等）')) H.push('有境外保單');
+    if (vis('d_ins') && radio('ins_insured') === '有些是配偶或子女') H.push('有保單的被保險人不是本人');
     if (vis('d_protect') && radio('prot_stage') === '已經發生') H.push('擔心的事已經發生');
     return H;
   }
@@ -758,7 +770,8 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       vis('m_off') && r('CFC 申報', radio('cfc')),
     ]);
     sec('d_ins', '保險', [
-      r('身故保險金合計', wanTxt('ins_sum')),
+      r('被保險人', radio('ins_insured')),
+      r('已繳保費合計', wanTxt('ins_paid')),
       r('保單情形', checks('ins_flag')),
     ]);
     sec('d_debt', '借款', [
@@ -806,7 +819,8 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
         (debt === null ? '、負債未提供' : '、負債 ' + wan(debt) + '、淨值約 ' + wan(assets - debt)));
     }
     if (vis('m_range') && radio('range')) L.push('總資產大概範圍：' + radio('range'));
-    L.push('保險（自己為要保人，含境外保單）：' + (radio('ins') || '未填'));
+    const insAmt = vis('m_insamt') ? ['身故保險金 ' + (wanTxt('ins_sum') || '未提供'), '保單價值準備金 ' + (wanTxt('ins_val') || '未提供')].join('、') + '（不計入上面合計）' : '';
+    L.push('保險（自己為要保人，含境外保單）：' + (radio('ins') || '未填') + (insAmt ? '｜' + insAmt : ''));
     L.push('資產有放在國外：' + (radio('ovs_asset') || '未填'));
     L.push('想先問：' + (val('ask') || '未填'));
 
