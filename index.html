@@ -7,7 +7,8 @@
 <meta name="description" content="傳承與稅務諮詢前的簡易問卷，填完複製內容回傳即可。">
 <title>傳承稅務諮詢問卷</title>
 <style>
-/* 版面：單欄、手機優先；開頭先問最想談的事，再接快速版 3 題，細節版按了才展開，只出現跟答案有關的段落。v3（2026-12-08）：三家評估後改版，說明文字字級 15～16px */
+/* v3.2（2026-12-08）：細節版改目錄式，段落依「最想談的事」分「建議先填／其他」，點標題才展開。
+   版面：單欄、手機優先；開頭先問最想談的事，再接快速版 3 題，細節版按了才展開，只出現跟答案有關的段落。v3（2026-12-08）：三家評估後改版，說明文字字級 15～16px */
 :root {
   --bg: #F3F5F4;
   --paper: #FFFFFF;
@@ -82,6 +83,21 @@ input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px
 .amt-row .amt-p:empty { display: none; }
 .amt-row .amt-p.warn { color: #B4532A; }
 .case { margin: 0; font-size: 15px; color: var(--accent); font-weight: 700; }
+.sec-head { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+.sec-head:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 6px; }
+.sec-title { font-family: var(--font-display); font-size: 19px; font-weight: 700; }
+.sec-title::before { content: '＋'; color: var(--accent); margin-right: 8px; }
+.sec-head[aria-expanded="true"] .sec-title::before { content: '－'; }
+.sec-desc { grid-column: 1; color: var(--muted); font-size: 15px; }
+.sec-chip { grid-row: 1 / span 2; grid-column: 2; font-size: 14px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; }
+.sec-chip:empty { display: none; }
+.sec-body { display: grid; gap: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+.grp { display: grid; gap: 12px; }
+.grp-title { margin: 8px 0 0; font-size: 16px; color: var(--accent); letter-spacing: .04em; }
+.progress { margin: 0; font-weight: 700; }
+details.extra { border-top: 1px dashed var(--line); padding-top: 12px; }
+details.extra > :not(summary) { margin-top: 18px; }
+details.extra > summary { cursor: pointer; color: var(--accent); font-weight: 700; }
 @media (max-width: 520px) {
   .amt-row { grid-template-columns: 1fr; }
   .amt-row > .inline { justify-self: end; }
@@ -187,16 +203,16 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
 
   <button type="button" class="toggle" id="moreBtn" aria-expanded="false" aria-controls="detail">
     <span id="moreBtnText">願意多說一點嗎？</span>
-    <small>選填，約 5 分鐘，可以只填一部分；已填的內容收起來也會保留</small>
+    <small>選填，每段約 30 秒～1 分鐘，挑想填的就好；已填的內容收起來也會保留</small>
   </button>
 
   <!-- ===== 細節版：按了才展開，只出現跟答案有關的段落 ===== -->
   <div class="detail" id="detail" hidden>
-    <p class="detail-note">依您的答案，只列出跟您有關的段落；每一題都可以跳過。</p>
+    <p class="detail-note">只列出跟您有關的段落，點段落標題就能展開。挑想填的就好，每一題都可以跳過，隨時可以直接到最下面複製。</p>
 
     <section class="card">
-      <h2>您有下面哪些？<span class="h2-hint">已依快速版幫您勾好，可以改</span></h2>
-      <div class="opts own">
+      <h2>您有下面哪些？<span class="h2-hint">已依上面的答案勾好，可以改</span></h2>
+      <div class="row own">
         <label class="opt"><input type="checkbox" id="own_re" data-own> 不動產</label>
         <label class="opt"><input type="checkbox" id="own_fin" data-own> 存款、股票、基金</label>
         <label class="opt"><input type="checkbox" id="own_co" data-own> 公司股權</label>
@@ -206,8 +222,11 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       </div>
     </section>
 
-    <!-- 家庭：一律出現 -->
-    <section class="card" id="d_family">
+    <p class="progress" id="progress" role="status"></p>
+    <div class="grp" id="grpRec"><h3 class="grp-title">建議先填（跟您最想談的事有關）</h3></div>
+    <div class="grp" id="grpOther"><h3 class="grp-title">其他（選填）</h3></div>
+
+    <section class="card" id="d_family" data-desc="配偶、子女、跨境身分｜約 1 分鐘">
       <h2>家庭</h2>
       <div class="more" id="m_xb" hidden>
         <div class="more-tag">外國身分或住在國外</div>
@@ -237,18 +256,6 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
         <div class="opts" data-name="sp_assets" data-type="radio" data-opts="比我多|差不多|比我少很多|不清楚或不方便說"></div>
         <div class="sub">夫妻有沒有到法院登記「分別財產制」？</div>
         <div class="row" data-name="sp_sep" data-type="radio" data-opts="沒有|有|不清楚"></div>
-        <div class="sub">您名下的財產，來自繼承或長輩贈與的比例：</div>
-        <div class="row" data-name="inh_ratio" data-type="radio" data-opts="很少|約一半|大多數|不清楚"></div>
-        <div class="sub">配偶年齡 <span class="inline"><input type="number" id="sp_age" class="short" inputmode="numeric" min="0" max="120"> 歲</span></div>
-      </div>
-
-      <div class="more" id="m_kids" hidden>
-        <div class="more-tag">子女</div>
-        <div class="opts">
-          <label class="opt"><input type="radio" name="kid_minor" value="都成年了"> 都成年了</label>
-          <label class="opt"><input type="radio" name="kid_minor" value="有未成年的"> 有未成年的，最小 <input type="number" id="kid_min_age" class="short" inputmode="numeric" min="0" max="17"> 歲</label>
-        </div>
-        <div class="sub">已經結婚的 <span class="inline"><input type="number" id="kid_married" class="short" inputmode="numeric" min="0"> 位</span>；在自家公司工作的 <span class="inline"><input type="number" id="kid_company" class="short" inputmode="numeric" min="0"> 位</span></div>
       </div>
 
       <div class="more" id="m_nokids" hidden>
@@ -260,23 +267,40 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
         <div class="row" data-name="nk_heir" data-type="checkbox" data-opts="配偶|父母|兄弟姊妹|姪子女、外甥|其他親友|公益|還沒想"></div>
       </div>
 
-      <div class="q" id="m_famother">
-        <div class="sub">其他家庭成員（可複選）</div>
-        <div class="opts">
-          <label class="opt"><input type="checkbox" id="fam_grand"> 孫子女 <input type="number" id="fam_grand_n" class="short" inputmode="numeric" min="0"> 位</label>
-          <label class="opt"><input type="checkbox" id="fam_parents"> 父母健在</label>
-          <label class="opt"><input type="checkbox" id="fam_sib"> 兄弟姊妹 <input type="number" id="fam_sib_n" class="short" inputmode="numeric" min="0"> 位</label>
-          <label class="opt"><input type="checkbox" id="fam_other"> 其他：<input type="text" id="fam_other_t" class="wide"></label>
-        </div>
-      </div>
-
       <div class="q">
         <div class="sub">家裡有沒有下面的情況，希望我們先知道？（可複選，也可以見面再說）</div>
         <div class="opts" data-name="fam_flag" data-type="checkbox" data-opts="有前一段婚姻的子女|有收養的子女|有子女已過世、留有孫子女|家人有身心障礙或需要長期照顧|擔心某位子女的理財或婚姻|家人對財產分配已經有不同意見|都沒有!|見面再說"></div>
       </div>
+      <details class="extra">
+        <summary>再補充一點（選填）</summary>
+        <div class="more" id="m_spouse2" hidden>
+          <div class="sub">您名下的財產，來自繼承或長輩贈與的比例：</div>
+          <div class="row" data-name="inh_ratio" data-type="radio" data-opts="很少|約一半|大多數|不清楚"></div>
+          <div class="sub">配偶年齡 <span class="inline"><input type="number" id="sp_age" class="short" inputmode="numeric" min="0" max="120"> 歲</span></div>
+        </div>
+        <div class="more" id="m_kids" hidden>
+          <div class="more-tag">子女</div>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="kid_minor" value="都成年了"> 都成年了</label>
+            <label class="opt"><input type="radio" name="kid_minor" value="有未成年的"> 有未成年的，最小 <input type="number" id="kid_min_age" class="short" inputmode="numeric" min="0" max="17"> 歲</label>
+          </div>
+          <div class="sub">已經結婚的 <span class="inline"><input type="number" id="kid_married" class="short" inputmode="numeric" min="0"> 位</span>；在自家公司工作的 <span class="inline"><input type="number" id="kid_company" class="short" inputmode="numeric" min="0"> 位</span></div>
+        </div>
+
+        <div class="q" id="m_famother">
+          <div class="sub">其他家庭成員（可複選）</div>
+          <div class="opts">
+            <label class="opt"><input type="checkbox" id="fam_grand"> 孫子女 <input type="number" id="fam_grand_n" class="short" inputmode="numeric" min="0"> 位</label>
+            <label class="opt"><input type="checkbox" id="fam_parents"> 父母健在</label>
+            <label class="opt"><input type="checkbox" id="fam_sib"> 兄弟姊妹 <input type="number" id="fam_sib_n" class="short" inputmode="numeric" min="0"> 位</label>
+            <label class="opt"><input type="checkbox" id="fam_other"> 其他：<input type="text" id="fam_other_t" class="wide"></label>
+          </div>
+        </div>
+
+      </details>
     </section>
 
-    <section class="card" id="d_src">
+    <section class="card" id="d_src" data-desc="經營事業、繼承、投資…｜約 15 秒">
       <h2>財產主要怎麼來的</h2>
       <div class="q">
         <div class="sub">可複選</div>
@@ -290,7 +314,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       </div>
     </section>
 
-    <section class="card" id="d_mind">
+    <section class="card" id="d_mind" data-desc="想怎麼給、多久內完成｜約 30 秒">
       <h2>您的想法</h2>
       <div class="q">
         <div class="sub">財產交給下一代，您比較接近哪一種？</div>
@@ -302,14 +326,10 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
           <div class="opts" data-name="split" data-type="radio" data-opts="子女平均|依需要或貢獻有多有少|公司給接班的孩子，其他孩子用別的財產平衡|先留給配偶|還沒想"></div>
         </div>
         <div class="sub">一年的生活開銷大約（有配偶請填夫妻合計） <span class="inline"><input type="text" id="spend" class="num" inputmode="decimal"> 萬元</span></div>
-        <div class="sub">家人知道您想做這些安排嗎？</div>
-        <div class="row" data-name="family_know" data-type="radio" data-opts="知道|還不知道|不想讓他們知道"></div>
-        <div class="sub">有沒有想捐給公益的部分？</div>
-        <div class="row" data-name="charity" data-type="radio" data-opts="有|沒有|還沒想"></div>
       </div>
     </section>
 
-    <section class="card" id="d_done">
+    <section class="card" id="d_done" data-desc="遺囑、信託、過去的贈與｜約 30 秒">
       <h2>已經做過的安排</h2>
       <div class="q">
         <div class="sub">可複選</div>
@@ -336,41 +356,42 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
         <div class="sub">過去幾年有沒有下面的情形？（可複選，也可以見面再說）</div>
         <div class="opts" data-name="past" data-type="checkbox" data-opts="超過免稅額的贈與，有申報|出錢幫子女買房或還房貸|財產登記在家人名下|借錢給子女|最近兩年給過配偶或子女大筆財產|都沒有!|見面再說"></div>
       </div>
-      <div class="q">
-        <div class="sub">目前有固定配合的專業人士嗎？（可複選）</div>
-        <div class="row" data-name="pro" data-type="checkbox" data-opts="會計師|律師|地政士|保險顧問|都沒有!"></div>
-      </div>
     </section>
 
-    <section class="card" id="d_re" hidden>
+    <section class="card" id="d_re" data-desc="用途、打算怎麼處理｜約 30 秒" hidden>
       <h2>不動產</h2>
       <div class="q">
-        <div class="sub">大約幾筆 <span class="inline"><input type="number" id="re_n" class="short" inputmode="numeric" min="0"> 筆</span></div>
-        <div class="sub">主要在哪裡？（可複選）</div>
-        <div class="row" data-name="re_where" data-type="checkbox" data-opts="台北市|新北市|桃園、新竹|台中|台南、高雄|其他縣市|國外"></div>
         <div class="sub">用途（可複選）</div>
         <div class="row" data-name="re_use" data-type="checkbox" data-opts="自住|家人住|出租|空著|公司使用"></div>
         <div class="more" id="m_reg" hidden>
           <div class="sub">自住的那一間，您或配偶、未成年子女有設戶籍嗎？</div>
           <div class="row" data-name="re_reg" data-type="radio" data-opts="有|沒有"></div>
         </div>
-        <div class="sub">有沒有這些特殊土地？（可複選）</div>
-        <div class="row" data-name="re_special" data-type="checkbox" data-opts="農地|公共設施保留地|供公眾通行的道路用地|沒有!|不清楚"></div>
-        <div class="sub">登記在誰名下？（可複選）</div>
-        <div class="row" data-name="re_owner" data-type="checkbox" data-opts="我本人|配偶|和家人共有|公司|其他人名下"></div>
-        <div class="sub">主要怎麼取得的？（可複選）</div>
-        <div class="row" data-name="re_how" data-type="checkbox" data-opts="自己買的|繼承|父母或配偶贈與"></div>
-        <div class="sub">大多是什麼時候取得的？</div>
-        <div class="opts" data-name="re_year" data-type="radio" data-opts="民國 105 年（2016 年）以前|民國 105 年（2016 年）以後|都有|不清楚"></div>
         <div class="sub">打算怎麼處理（可複選）</div>
         <div class="row" data-name="re_plan" data-type="checkbox" data-opts="出售|贈與子女|想留給特定的孩子|保留到繼承|都更或合建中|還沒想"></div>
         <div class="more" id="m_sell" hidden>
           <div class="sub">打算大約 <input type="number" id="sell_years" class="short" inputmode="numeric" min="0"> 年內出售</div>
         </div>
       </div>
+      <details class="extra">
+        <summary>再補充一點（選填）：筆數、地點、怎麼取得</summary>
+        <div class="q">
+          <div class="sub">大約幾筆 <span class="inline"><input type="number" id="re_n" class="short" inputmode="numeric" min="0"> 筆</span></div>
+          <div class="sub">主要在哪裡？（可複選）</div>
+          <div class="row" data-name="re_where" data-type="checkbox" data-opts="台北市|新北市|桃園、新竹|台中|台南、高雄|其他縣市|國外"></div>
+          <div class="sub">主要怎麼取得的？（可複選）</div>
+          <div class="row" data-name="re_how" data-type="checkbox" data-opts="自己買的|繼承|父母或配偶贈與"></div>
+          <div class="sub">大多是什麼時候取得的？</div>
+          <div class="opts" data-name="re_year" data-type="radio" data-opts="民國 105 年（2016 年）以前|民國 105 年（2016 年）以後|都有|不清楚"></div>
+          <div class="sub">登記在誰名下？（可複選）</div>
+          <div class="row" data-name="re_owner" data-type="checkbox" data-opts="我本人|配偶|和家人共有|公司|其他人名下"></div>
+          <div class="sub">有沒有這些特殊土地？（可複選）</div>
+          <div class="row" data-name="re_special" data-type="checkbox" data-opts="農地|公共設施保留地|供公眾通行的道路用地|沒有!|不清楚"></div>
+        </div>
+      </details>
     </section>
 
-    <section class="card" id="d_fin">
+    <section class="card" id="d_fin" data-desc="資產類型、一年的所得｜約 30 秒">
       <h2>金融資產與所得</h2>
       <div class="q">
         <div class="more" id="m_fintype" hidden>
@@ -386,7 +407,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       </div>
     </section>
 
-    <section class="card" id="d_ovs" hidden>
+    <section class="card" id="d_ovs" data-desc="放在哪裡、怎麼持有、匯回打算｜約 30 秒" hidden>
       <h2>海外資產與所得</h2>
       <div class="q">
         <div class="sub">海外資產放在哪裡？（可複選）</div>
@@ -405,10 +426,9 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       </div>
     </section>
 
-    <section class="card" id="d_co" hidden>
+    <section class="card" id="d_co" data-desc="公司種類、持股、接班｜約 30 秒" hidden>
       <h2>公司或事業</h2>
       <div class="q">
-        <div class="sub">大約幾家 <span class="inline"><input type="number" id="co_n" class="short" inputmode="numeric" min="0"> 家</span></div>
         <div class="sub">是哪一種公司？（可複選）</div>
         <div class="opts">
           <label class="opt"><input type="checkbox" name="co_type" value="自己經營（未上市櫃）"> 我在經營的公司（未上市櫃）</label>
@@ -419,33 +439,32 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
         </div>
         <div class="sub">您和家人合計持股：</div>
         <div class="row" data-name="co_share" data-type="radio" data-opts="過半|不到一半|不清楚"></div>
-        <div class="sub">您現在是：</div>
-        <div class="row" data-name="co_role" data-type="radio" data-opts="負責人（董事長）|董事|只是股東"></div>
         <div class="more" id="m_succ" hidden>
           <div class="sub">公司將來的打算？</div>
           <div class="opts" data-name="succ" data-type="radio" data-opts="子女已在公司，準備交棒|子女沒有意願|想交給專業經理人|考慮出售|還沒想"></div>
           <div class="sub">有家族以外的股東嗎？</div>
           <div class="row" data-name="co_outside" data-type="radio" data-opts="有|沒有"></div>
         </div>
-        <div class="sub">公司名下有沒有不動產？</div>
-        <div class="row" data-name="co_re" data-type="radio" data-opts="有|沒有|不清楚"></div>
-        <div class="more" id="m_cora" hidden>
-          <div class="sub">公司名下不動產，大約占公司總資產：</div>
-          <div class="row" data-name="co_re_ratio" data-type="radio" data-opts="超過一半|不到一半|不清楚"></div>
-        </div>
-        <div class="sub">您有借錢給公司，或替公司的貸款當保證人嗎？（可複選）</div>
-        <div class="row" data-name="co_loan" data-type="checkbox" data-opts="有借錢給公司|有當保證人|都沒有!|不清楚"></div>
-        <div class="more" id="m_off" hidden>
-          <div class="more-tag">境外公司</div>
-          <div class="sub">境外公司主要用來？（可複選）</div>
-          <div class="row" data-name="off_use" data-type="checkbox" data-opts="持有金融投資|持有其他公司的股權|貿易接單|持有不動產"></div>
-          <div class="sub">境外公司的受控外國企業（CFC）申報，目前怎麼處理？</div>
-          <div class="opts" data-name="cfc" data-type="radio" data-opts="有申報|沒有特別處理|會計師處理，我不清楚|見面再談"></div>
-        </div>
       </div>
+      <details class="extra">
+        <summary>再補充一點（選填）：家數、角色、公司名下不動產</summary>
+        <div class="q">
+          <div class="sub">大約幾家 <span class="inline"><input type="number" id="co_n" class="short" inputmode="numeric" min="0"> 家</span></div>
+          <div class="sub">您現在是：</div>
+          <div class="row" data-name="co_role" data-type="radio" data-opts="負責人（董事長）|董事|只是股東"></div>
+          <div class="sub">公司名下有沒有不動產？</div>
+          <div class="row" data-name="co_re" data-type="radio" data-opts="有|沒有|不清楚"></div>
+          <div class="more" id="m_cora" hidden>
+            <div class="sub">公司名下不動產，大約占公司總資產：</div>
+            <div class="row" data-name="co_re_ratio" data-type="radio" data-opts="超過一半|不到一半|不清楚"></div>
+          </div>
+          <div class="sub">您有借錢給公司，或替公司的貸款當保證人嗎？（可複選）</div>
+          <div class="row" data-name="co_loan" data-type="checkbox" data-opts="有借錢給公司|有當保證人|都沒有!|不清楚"></div>
+        </div>
+      </details>
     </section>
 
-    <section class="card" id="d_ins" hidden>
+    <section class="card" id="d_ins" data-desc="被保險人、保單情形｜約 20 秒" hidden>
       <h2>保險</h2>
       <div class="q">
         <div class="sub">這些保單的被保險人：</div>
@@ -456,17 +475,15 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       </div>
     </section>
 
-    <section class="card" id="d_debt" hidden>
+    <section class="card" id="d_debt" data-desc="借款用途｜約 10 秒" hidden>
       <h2>借款</h2>
       <div class="q">
         <div class="sub">借款用途（可複選）</div>
         <div class="row" data-name="debt_use" data-type="checkbox" data-opts="房貸|投資理財（股票、保單質押）|事業週轉|其他*"></div>
-        <div class="sub">借款是拿什麼擔保？（可複選）</div>
-        <div class="row" data-name="debt_coll" data-type="checkbox" data-opts="不動產|股票|保單|沒有擔保"></div>
       </div>
     </section>
 
-    <section class="card" id="d_care" hidden>
+    <section class="card" id="d_care" data-desc="誰來管財產、擔心的事｜約 20 秒" hidden>
       <h2>照顧與退休</h2>
       <div class="q">
         <div class="sub">萬一將來自己沒辦法處理事情，希望誰來管財產？</div>
@@ -476,7 +493,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       </div>
     </section>
 
-    <section class="card" id="d_protect" hidden>
+    <section class="card" id="d_protect" data-desc="擔心什麼、到哪個程度｜約 20 秒" hidden>
       <h2>資產保護</h2>
       <div class="q">
         <div class="sub">主要擔心什麼？（可複選）</div>
@@ -486,15 +503,6 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       </div>
     </section>
 
-    <section class="card" id="d_docs">
-      <h2>見面時</h2>
-      <div class="q">
-        <div class="sub">可以帶來，或先拍照給理專的資料（可複選）</div>
-        <div class="opts" data-name="docs" data-type="checkbox" data-opts="不動產清單，或地價稅單、房屋稅單|銀行、證券對帳單|保單明細|最近一年的所得稅申報書|公司財報或股東名冊|遺囑、信託契約|都先不提供!"></div>
-        <div class="sub">會談時誰會一起來？（可複選）</div>
-        <div class="row" data-name="attend" data-type="checkbox" data-opts="只有我!|配偶|子女|其他*"></div>
-      </div>
-    </section>
   </div>
 
   <section class="card out">
@@ -536,6 +544,29 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
         : '<label class="opt"><input ' + attrs + '> <span>' + label + '</span></label>';
     }).join('');
   });
+
+  // ---------- 細節版段落：標題列可點開，其餘內容收進 sec-body ----------
+  const SECS = [...document.querySelectorAll('#detail section.card[id^="d_"]')];
+  let secOpen = {};
+  SECS.forEach(sec => {
+    const h2 = sec.querySelector(':scope > h2');
+    const head = document.createElement('button');
+    head.type = 'button'; head.className = 'sec-head'; head.setAttribute('aria-expanded', 'false');
+    head.innerHTML = '<span class="sec-title"></span><span class="sec-desc"></span><span class="sec-chip"></span>';
+    head.querySelector('.sec-title').textContent = h2.textContent;
+    head.querySelector('.sec-desc').textContent = sec.dataset.desc || '';
+    const body = document.createElement('div'); body.className = 'sec-body'; body.hidden = true;
+    [...sec.children].filter(c => c !== h2).forEach(c => body.appendChild(c));
+    h2.replaceWith(head); sec.appendChild(body);
+    head.addEventListener('click', () => { secOpen[sec.id] = !secOpen[sec.id]; applySecOpen(); refresh(); });
+  });
+  function applySecOpen() {
+    SECS.forEach(sec => {
+      const on = !!secOpen[sec.id];
+      sec.querySelector('.sec-body').hidden = !on;
+      sec.querySelector('.sec-head').setAttribute('aria-expanded', String(on));
+    });
+  }
 
   // ---------- 讀值 ----------
   const val = id => ($(id).value || '').trim();
@@ -620,6 +651,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
     m_kids: () => kidsN() > 0,
     m_nokids: () => kidsN() === 0,
     m_famother: () => kidsN() !== 0,
+    m_spouse2: () => radio('spouse') === '有',
     m_inh: () => has('src', '繼承'),
     m_split: () => kidsN() >= 2,
     m_will: () => has('done', '遺囑'),
@@ -635,7 +667,6 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
     d_co: () => own('own_co'),
     m_succ: () => careHas('事業接班') || has('co_type', '自己經營（未上市櫃）'),
     m_cora: () => radio('co_re') === '有',
-    m_off: () => has('co_type', '境外公司') || has('ovs_hold', '境外公司'),
     m_insamt: () => radio('ins') === '有',
     d_ins: () => own('own_ins'),
     d_debt: () => own('own_debt'),
@@ -643,6 +674,32 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
     d_protect: () => careHas('資產保護'),
   };
   const vis = id => !COND[id] || COND[id]();
+
+  // 依「最想談的事」決定哪些段落放「建議先填」
+  const ORDER = ['d_family', 'd_src', 'd_mind', 'd_done', 'd_re', 'd_fin', 'd_ovs', 'd_co', 'd_ins', 'd_debt', 'd_care', 'd_protect'];
+  const REC = {
+    '稅務規劃': ['d_re', 'd_fin', 'd_ovs', 'd_done'],
+    '傳承': ['d_family', 'd_mind', 'd_done'],
+    '事業接班': ['d_co', 'd_mind', 'd_family'],
+    '退休與照顧': ['d_care', 'd_mind', 'd_fin'],
+    '資產保護': ['d_protect', 'd_family', 'd_debt'],
+  };
+  function recSet() {
+    const set = new Set();
+    checks('care').forEach(c => (REC[c] || []).forEach(x => set.add(x)));
+    if (!set.size) ['d_family', 'd_mind', 'd_done'].forEach(x => set.add(x));
+    if (radio('xb') === '有') set.add('d_family');
+    return set;
+  }
+  function placeSections() {
+    const rec = recSet();
+    [['grpRec', ORDER.filter(id => rec.has(id))], ['grpOther', ORDER.filter(id => !rec.has(id))]].forEach(([gid, ids]) => {
+      const g = $(gid);
+      const now = [...g.querySelectorAll(':scope > section')].map(x => x.id).join(',');
+      if (now !== ids.join(',')) ids.forEach(id => g.appendChild($(id)));
+      g.querySelector('.grp-title').hidden = !ids.some(id => !$(id).hidden);
+    });
+  }
 
   function updateUI() {
     for (const id in OWN_AUTO) if (!manual[id]) $(id).checked = OWN_AUTO[id]();
@@ -654,6 +711,16 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       else p.textContent = '＝ ' + wan(n) + '元' + (n >= 100000 ? '，請確認單位是「萬元」' : '');
       p.classList.toggle('warn', n !== null && n >= 100000);
     });
+    // 「再補充一點」裡面沒有任何會出現的題目，就整塊藏起來
+    document.querySelectorAll('details.extra').forEach(d => {
+      d.hidden = ![...d.children].some(c => c.tagName !== 'SUMMARY' && (!c.id || !c.hidden));
+    });
+    placeSections();
+    // 段落狀態與進度
+    const S = detailSections(), filledIds = new Set(S.filter(x => x.rows.length).map(x => x.id));
+    SECS.forEach(sec => { sec.querySelector('.sec-chip').textContent = filledIds.has(sec.id) ? '已填' : ''; });
+    const shownN = SECS.filter(sec => !sec.hidden).length;
+    $('progress').textContent = '已填 ' + filledIds.size + '／' + shownN + ' 段';
   }
 
   // ---------- 複製內容 ----------
@@ -685,7 +752,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
 
   function detailSections() {
     const S = [];
-    const sec = (id, title, rows) => { if (vis(id)) S.push({ title, rows: rows.filter(Boolean) }); };
+    const sec = (id, title, rows) => { if (vis(id)) S.push({ id, title, rows: rows.filter(Boolean) }); };
     const fam = [];
     if ($('fam_grand').checked) fam.push('孫子女 ' + (val('fam_grand_n') || '?') + ' 位');
     if ($('fam_parents').checked) fam.push('父母健在');
@@ -700,8 +767,8 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       vis('m_xb') && vis('m_back') && r('子女回台定居', radio('xb_back')),
       vis('m_spouse') && r('配偶財產和本人比', radio('sp_assets')),
       vis('m_spouse') && r('分別財產制', radio('sp_sep')),
-      vis('m_spouse') && r('本人財產來自繼承或贈與', radio('inh_ratio')),
-      vis('m_spouse') && r('配偶年齡', numTxt('sp_age', ' 歲')),
+      vis('m_spouse2') && r('本人財產來自繼承或贈與', radio('inh_ratio')),
+      vis('m_spouse2') && r('配偶年齡', numTxt('sp_age', ' 歲')),
       vis('m_kids') && r('子女', [minor, val('kid_married') && '已婚 ' + val('kid_married') + ' 位', val('kid_company') && '在自家公司 ' + val('kid_company') + ' 位'].filter(Boolean)),
       vis('m_nokids') && r('父母', radio('nk_parents')),
       vis('m_nokids') && r('兄弟姊妹', numTxt('nk_sib', ' 位')),
@@ -719,8 +786,6 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       r('完成時間', radio('timeline')),
       vis('m_split') && r('分配方式', radio('split')),
       r('一年生活開銷', wanTxt('spend')),
-      r('家人知道嗎', radio('family_know')),
-      r('公益捐贈', radio('charity')),
     ]);
     sec('d_done', '已經做過的安排', [
       r('已做過', checks('done')),
@@ -728,7 +793,6 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       vis('m_trust') && r('信託受益人', radio('trust_ben')),
       vis('m_gift') && r('每年贈與', [val('gift_years') && val('gift_years') + ' 年', checks('gift_kind').join('、')].filter(Boolean)),
       r('過去幾年', checks('past')),
-      r('配合的專業人士', checks('pro')),
     ]);
     sec('d_re', '不動產', [
       r('筆數', numTxt('re_n', ' 筆')),
@@ -766,8 +830,6 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       r('公司名下不動產', radio('co_re')),
       vis('m_cora') && r('不動產占總資產', radio('co_re_ratio')),
       r('借款給公司或保證', checks('co_loan')),
-      vis('m_off') && r('境外公司用途', checks('off_use')),
-      vis('m_off') && r('CFC 申報', radio('cfc')),
     ]);
     sec('d_ins', '保險', [
       r('被保險人', radio('ins_insured')),
@@ -776,7 +838,6 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
     ]);
     sec('d_debt', '借款', [
       r('用途', checks('debt_use')),
-      r('擔保', checks('debt_coll')),
     ]);
     sec('d_care', '照顧與退休', [
       r('希望誰管財產', radio('care_who')),
@@ -785,10 +846,6 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
     sec('d_protect', '資產保護', [
       r('擔心', checks('prot_worry')),
       r('狀況', radio('prot_stage')),
-    ]);
-    sec('d_docs', '見面時', [
-      r('可以提供', checks('docs')),
-      r('一起來的人', checks('attend')),
     ]);
     return S;
   }
@@ -838,7 +895,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
 
   // ---------- 暫存 ----------
   function snapshot() {
-    const s = { __open: open, __ever: ever, __manual: manual };
+    const s = { __open: open, __ever: ever, __manual: manual, __sec: secOpen };
     f.querySelectorAll('input, textarea').forEach(el => {
       if (el.id === 'summary') return;
       const k = el.id || (el.name + ':' + el.value);
@@ -854,6 +911,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
       if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!s[k]; else el.value = s[k];
     });
     manual = s.__manual || {};
+    secOpen = s.__sec || {}; applySecOpen();
     ever = !!s.__ever;
     setOpen(!!s.__open);
   }
@@ -896,7 +954,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
   $('clearAll').addEventListener('click', () => {
     if (!armed) { armed = true; $('clearAll').textContent = '再按一次確認清除'; setTimeout(() => { armed = false; $('clearAll').textContent = '全部清除重填'; }, 4000); return; }
     armed = false; $('clearAll').textContent = '全部清除重填';
-    f.reset(); manual = {}; ever = false; setOpen(false); $('status').textContent = '已清除';
+    f.reset(); manual = {}; ever = false; secOpen = {}; applySecOpen(); setOpen(false); $('status').textContent = '已清除';
     try { localStorage.removeItem(KEY); } catch (e) {}
     refresh();
   });
