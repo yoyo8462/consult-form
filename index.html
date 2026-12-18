@@ -128,7 +128,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
   <header>
     <div class="eyebrow">會前自我整理表</div>
     <h1><span class="nw">傳承與稅務規劃｜</span><span class="nw">諮詢前問卷</span></h1>
-    <p class="lead">為使初次諮詢更聚焦，請先提供概略資訊；尚未確定的項目可留白。快速版約需 1～2 分鐘。</p>
+    <p class="lead">會談前先花幾分鐘整理自己的情況，見面時就能直接談重點；尚未確定的項目可留白。快速版約需 1～2 分鐘。</p>
     <p class="case" id="caseTag" hidden></p>
   </header>
 
@@ -143,7 +143,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
 
   <div class="notice">
     <p>本問卷不需填寫姓名、身分證字號、帳號、地址等個人識別資料；可以請家人協助填寫。</p>
-    <p>本網頁不會收集、儲存或傳送任何資料，您填的內容只會留在您自己的手機或電腦。填完按最下面的「複製填答內容」，要不要傳出、傳給誰，由您自己決定；需要的話，可以貼到 LINE 傳給約您會談的窗口，用來準備這次會談。</p>
+    <p>這份表單只是幫您把家庭、資產和想解決的問題先梳理一遍。本網頁不會收集、儲存或傳送任何資料，填的內容只留在您自己的手機或電腦。填完後可以按最下面的「複製填答內容」，存到備忘錄或記事本，會談時帶來一起看。</p>
     <p>填到一半離開，內容會暫存在這支手機的瀏覽器，下次打開可以接著填；填完可按最下面的「全部清除重填」刪除。</p>
   </div>
 
@@ -507,11 +507,11 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
 
   <section class="card out">
     <h2>填完了</h2>
-    <p style="margin:0">按下按鈕複製下面的內容，需要的話貼到 LINE 傳給約您會談的窗口。</p>
+    <p style="margin:0">按下按鈕複製下面的內容，存到備忘錄或記事本，會談時帶來一起看。</p>
     <textarea id="summary" readonly aria-label="填答內容"></textarea>
     <div class="actions">
       <button type="button" id="copy">複製填答內容</button>
-      <button type="button" class="ghost" id="share" hidden>分享到 LINE</button>
+      <button type="button" class="ghost" id="share" hidden>存到其他 App</button>
       <button type="button" class="ghost" id="clearAll">全部清除重填</button>
       <span class="status" id="status" role="status"></span>
     </div>
@@ -931,7 +931,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
 
   $('copy').addEventListener('click', () => {
     const text = build(); $('summary').value = text;
-    const done = () => { $('status').textContent = '已複製，可以貼到 LINE 傳給約您會談的窗口'; };
+    const done = () => { $('status').textContent = '已複製，可以貼到備忘錄或記事本保存'; };
     const fallback = () => {
       const t = $('summary'); t.focus(); t.select();
       $('status').textContent = '已幫您選取內容，請長按或按右鍵選「複製」';
