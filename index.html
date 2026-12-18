@@ -126,7 +126,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
 <body>
 <div class="wrap">
   <header>
-    <div class="eyebrow">郭样鋐會計師｜諮詢前問卷</div>
+    <div class="eyebrow">會前自我整理表</div>
     <h1><span class="nw">傳承與稅務規劃｜</span><span class="nw">諮詢前問卷</span></h1>
     <p class="lead">為使初次諮詢更聚焦，請先提供概略資訊；尚未確定的項目可留白。快速版約需 1～2 分鐘。</p>
     <p class="case" id="caseTag" hidden></p>
@@ -142,8 +142,8 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
   </section>
 
   <div class="notice">
-    <p>本問卷不需填寫姓名、身分證字號、帳號、地址等個人識別資料；可以請家人或理財專員協助填寫。</p>
-    <p>您填的內容只會留在您自己的手機或電腦，不會自動傳出。填完按最下面的「複製填答內容」，貼到 LINE 傳給您的理財專員；內容只提供給理財專員與為您諮詢的會計師，用來準備這次會談。</p>
+    <p>本問卷不需填寫姓名、身分證字號、帳號、地址等個人識別資料；可以請家人協助填寫。</p>
+    <p>本網頁不會收集、儲存或傳送任何資料，您填的內容只會留在您自己的手機或電腦。填完按最下面的「複製填答內容」，要不要傳出、傳給誰，由您自己決定；需要的話，可以貼到 LINE 傳給約您會談的窗口，用來準備這次會談。</p>
     <p>填到一半離開，內容會暫存在這支手機的瀏覽器，下次打開可以接著填；填完可按最下面的「全部清除重填」刪除。</p>
   </div>
 
@@ -153,7 +153,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
 
     <div class="q">
       <div class="sub">這份問卷由誰填寫？<span class="q-hint">題目裡的「您」，是指要做規劃的那一位</span></div>
-      <div class="row" data-name="filler" data-type="radio" data-opts="本人|家人代填|理財專員代填"></div>
+      <div class="row" data-name="filler" data-type="radio" data-opts="本人|家人代填|其他人代填"></div>
     </div>
 
     <div class="q">
@@ -507,7 +507,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
 
   <section class="card out">
     <h2>填完了</h2>
-    <p style="margin:0">按下按鈕複製下面的內容，貼到 LINE 傳給您的理財專員就完成了。</p>
+    <p style="margin:0">按下按鈕複製下面的內容，需要的話貼到 LINE 傳給約您會談的窗口。</p>
     <textarea id="summary" readonly aria-label="填答內容"></textarea>
     <div class="actions">
       <button type="button" id="copy">複製填答內容</button>
@@ -707,7 +707,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
     AMTS.concat([['ins_sum'], ['ins_val']]).forEach(([id]) => {
       const n = num(id), p = $(id + '_p');
       if (!val(id) || isNone(id)) p.textContent = '';
-      else if (n === null) p.textContent = '看不懂的數字會照原文轉給理專';
+      else if (n === null) p.textContent = '看不懂的數字會照原文保留';
       else p.textContent = '＝ ' + wan(n) + '元' + (n >= 100000 ? '，請確認單位是「萬元」' : '');
       p.classList.toggle('warn', n !== null && n >= 100000);
     });
@@ -931,7 +931,7 @@ footer { color: var(--muted); font-size: 14px; text-align: center; }
 
   $('copy').addEventListener('click', () => {
     const text = build(); $('summary').value = text;
-    const done = () => { $('status').textContent = '已複製，請貼到 LINE 傳給理財專員'; };
+    const done = () => { $('status').textContent = '已複製，可以貼到 LINE 傳給約您會談的窗口'; };
     const fallback = () => {
       const t = $('summary'); t.focus(); t.select();
       $('status').textContent = '已幫您選取內容，請長按或按右鍵選「複製」';
